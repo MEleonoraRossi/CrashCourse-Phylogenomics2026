@@ -49,7 +49,7 @@ Let's check what the orthogroups look like.
   <summary>Need help?</summary>
   
 ```
-e.g. more -S OG0000006.fa
+e.g. more OG0000006.fa
 ```
 </details>
 
