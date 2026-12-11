@@ -49,23 +49,12 @@ Let's check what the orthogroups look like.
   <summary>Need help?</summary>
   
 ```
-e.g. less -S OG0000006.fa
+e.g. more -S OG0000006.fa
 ```
 </details>
 
 
-You will see that sequences are named `Genus_species_GENE_XXXX`. To concatenate genes at a later stage, sequences of the same taxa need to have uniform names. Thus, we can remove the gene names now. Can you simplify current names to being `Genus_species`?
-
-<details>
-  <summary>Need help?</summary>
-  
-```
-for f in *fa; do sed -E '/>/ s/_GENE.+//g' $f > out; mv out $f; done
-# Explanation: in headers (lines starting with ">"), remove everything after "_GENE"
-```
-</details>
-
-Don't forget to check the output: is your command doing what you want?
+You will see that sequences are named `Genus_species_GENE_XXXX`. To concatenate genes at a later stage, sequences of the same taxa need to have uniform names. IN your analyses you should remove the gene names once you are ready for concatenation, we normally rename oll the sequences just with `Genus_species`. 
 
 
 **NOTE ABOUT ORTHOLOGY**: Ensuring orthology is a difficult issue and often using a tool like Orthofinder might not be enough. Paralogy is a tricky business! Research has shown (e.g. [here](https://www.nature.com/articles/s41559-017-0126) [here](https://academic.oup.com/sysbio/article/71/1/105/6275704?login=false) or [here](https://academic.oup.com/mbe/article/36/6/1344/5418531)) that including paralogs can bias the phylogenetic relationship and molecular clock estimates, particularly when the phylogenetic signal is weak. Paralogs should always be removed before phylogenetic inference. But identifying them can be difficult and time-consuming. One could build single-gene trees and look for sequences producing extremely long branches or clustering outside of the remaining sequences. [Automatic pipelines](https://github.com/fethalen/phylopypruner) also exist.
@@ -102,7 +91,7 @@ for f in *filtered; do mafft $f > $f.mafft; done
 
 Some gene regions (e.g., fast-evolving) are difficult to align and thus positional homology can be uncertain. It is unclear (i.e., problem-specific) whether trimming suspicious regions [improves](https://academic.oup.com/sysbio/article/56/4/564/1682121) or [worsens](https://academic.oup.com/sysbio/article/64/5/778/1685763) tree inference. However, gently trimming very incomplete positions (e.g. with >90% gaps) will speed up computation in the next steps without a significant loss of phylogenetic information.
 
-To trim alignment positions we can use [BMGE](https://gensoft.pasteur.fr/docs/BMGE/1.12/BMGE_doc.pdf) but several other software are also available.
+To trim alignment positions we can use [Trimal](https://vicfero.github.io/trimal/), another really good software for trimming is [BMGE](https://gensoft.pasteur.fr/docs/BMGE/1.12/BMGE_doc.pdf) .
 
 
 ```
@@ -118,6 +107,7 @@ While diving into phylogenomic pipelines, it is always advisable to check a few 
 
 To infer our phylogenomic tree we need to concatenate the trimmed single-gene alignments we generated. There are many tools that you can use for this step (e.g [concat_fasta.pl](https://github.com/santiagosnchez/concat_fasta) or [catsequences](https://github.com/ChrisCreevey/catsequences)). Here, we will use [FASconCAT](https://github.com/PatrickKueck/FASconCAT-G), which will read in all `\*.fas` `\*.phy` or `\*.nex` files in the working directory and concatenate them (in random order).
 
+The command to run FASconCAT is:
 ```
 for f in *bmge; do mv $f $f.fas; done
 mkdir concatenation/
@@ -127,9 +117,12 @@ cd concatenation/
 perl ~/Desktop/software/FASconCAT-G_v1.04.pl -l -s
 ```
 
-Is your concatenated file what you expected? It should contain 23 taxa and 21 genes. You might check the concatenation (`FcC_supermatrix.fas`) and the file containing the coordinates for gene boundaries (`FcC_supermatrix_partition.txt`). Looking good? Then your concatenated dataset is ready to rock!!
+However, to avoid running into problems, you will find the concatenated matrix in the `intermediate_results/5_concatenation` folder.
 
 
+Look at the matrix, is your concatenated file what you expected? It should contain 23 taxa and 21 genes. You might check the concatenation (`FcC_supermatrix.fas`) and the file containing the coordinates for gene boundaries (`FcC_supermatrix_partition.txt`). Looking good? Then your concatenated dataset is ready to rock!!
+
+Copy it into the folder you are running you analysis, it's time to infer your first tree!!
 
 ## Concatenation: Maximum likelihood
 
@@ -144,6 +137,7 @@ iqtree -s FcC_supermatrix.fas -m TEST -msub nuclear -bb 1000 -alrt 1000 -nt AUTO
 
 A more sophisticated approach would be to perform a partitioned maximum likelihood analysis, where different genes (or other data partitions) are allowed to have different evolutionary models. This should provide a better fit to the data but will increase the number of parameters too. To launch this analysis we need to provide a file containing the coordinates of the partitions (`-p`) and we can ask IQTREE to select the best-fit models for each partition, in this case, according to AICc (more suitable for shorter alignments).
 
+You do not need to run this command now, it's just to show you how to do a partitioned analyses.
 ```
 iqtree -s FcC_supermatrix.fas -p FcC_supermatrix_partition.txt -m TEST -msub nuclear -merit AICc -bb 1000 -alrt 1000 -nt AUTO -bnni -pre partitioned
 ```
@@ -158,7 +152,7 @@ An alternative to concatenation is to use a multispecies coalescent approach. Un
 
 We will use [ASTRAL](https://github.com/smirarab/ASTRAL), a widely used tool that scales up well to phylogenomic datasets. It takes a set of gene trees as input and will generate the coalescent "species tree". ASTRAL assumes that gene trees are estimated without error.
 
-Thus, before running ASTRAL, we will need to estimate individual gene trees. This can be easily done by calling IQTREE in a for loop:
+Thus, before running ASTRAL, we will need to estimate individual gene trees. This can be easily done by calling IQTREE in a for loop. However, it will take too long to run now
 
 ```
 for f in *bmge.fas; do iqtree  -s $f -m TEST -msub nuclear -merit AICc -nt AUTO; done
@@ -169,6 +163,8 @@ After all gene trees are inferred, we should put them all into a single file:
 ```
 cat *bmge.fas.treefile > my_gene_trees.tre
 ```
+Go to the `intermediate_results/7_ASTRAL` and copy wherever you want to run the analysis the `my_gene_trees.tre` file. This is your input file, you can look at it, you will see that there is a list of each single gene tree we have inferred for each ortholog.
+Question: Can you tell me which is the character that define the end of a tree?
 
 Now running ASTRAL is trivial, providing the input file with the gene trees and the desired output file name:
 
@@ -178,7 +174,7 @@ astral-pro3 -o Coalescent.tre my_gene_trees.tre 2> out.log
 
 Congratulations!! You just got your coalescent species tree!! Is it different from the concatenated maximum likelihood trees? 
 
-
+Let's look at it.
 ## Tree visualization
 
 
@@ -194,7 +190,6 @@ Upload your trees to iTOL. Trees need to be rooted with an outgroup. Click in th
 * Orthofinder (https://github.com/davidemms/OrthoFinder)
 * PREQUAL (https://github.com/simonwhelan/prequal)
 * MAFFT (https://mafft.cbrc.jp/alignment/software/source.html)
-* MUSCLE v5 (https://github.com/rcedgar/muscle)
 * TrimAL (https://vicfero.github.io/trimal/)
 * FASTCONCAT (https://github.com/PatrickKueck/FASconCAT-G)
 * IQTREE (http://www.iqtree.org/)
