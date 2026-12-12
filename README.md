@@ -4,7 +4,7 @@ By Iker Irisarri and M. Eleonora Rossi
 
 This hands-on course will introduce you to the awesomeness of phylogenomics.
 
-You will learn the most fundamental steps in the phylogenomics pipeline, allowing you to go from a bunch of sequences from different species to a phylogenetic tree that represents how these species are related to each other in evolutionary terms. 
+You will learn the most fundamental steps in the phylogenomics pipeline, allowing you to go from a bunch of sequences from different species to a phylogenetic tree that represents how these species are related to each other in evolutionary terms.
 
 The phylogenomics pipeline can become very complex, many additional steps might be included (particularly at the stage of dataset assembly!) and some analyses can take weeks to complete. Pipelines are modular, meaning they can (and should) be improved, as well as modified to the particular question at hand. Here, we will cover the basics of a phylogenomic pipeline: identification of homologs, multiple sequence alignment, alignment trimming, and phylogenetic inference with concatenation and coalescent methods.
 
@@ -15,20 +15,22 @@ The phylogenomics pipeline can become very complex, many additional steps might 
 We will use a dataset [from this paper](https://academic.oup.com/sysbio/article/65/6/1057/2281640). The starting point is a subset of proteins obtained from genomes/transcriptomes for 23 species of vertebrates. We aim to reconstruct these species' phylogeny using concatenated and coalescent approaches. In practice, we are using a small subset of the genomes/transcriptomes of these species to speed up computations.
 
 Let's start by cloning this repository. The starting data can be found in the `vertebrate_proteomes` folder.
-
+You can either clone it or download it from the github page [here](https://github.com/MEleonoraRossi/CrashCourse-Phylogenomics2026).
 ```
 # clone repository, data, and software
-git clone https://github.com/iirisarri/CrashCourse-Phylogenomics.git
-
-# Copy software in GitHub to your local software folder so everything it's in the same location
-cp CrashCourse-Phylogenomics/software/* ~/Desktop/software
+git clone https://github.com/MEleonoraRossi/CrashCourse-Phylogenomics2026.git
 
 # Download SeaView
 wget https://doua.prabi.fr/software/seaview_data/seaview5.tgz
 tar zxvf seaview5.tgz
 ```
 
-**We will start from a set of 20 proteins from up to 23 species of vertebrates. You can find them in the folder `Orthogroup_Sequences`.**
+Move the folder on Desktop, unzip it and you should have a folder called `Orthologous sequences`, `software` and a zipped folder called `intermediate results`. Unizip the `intermediate results`, you can see all the different steps run in this tutorial.
+
+Due to time constraints we will not be able to run everything, however feel free to use this tutorial as a guideline for you phylogenomic study in the future.
+
+
+**Normally, we will start from a set of 20 proteins from up to 23 species of vertebrates. You can find them in the folder `Orthogroup_Sequences`.**
 
 
 ## Inferring ortholog groups (optional)
@@ -60,18 +62,20 @@ You will see that sequences are named `Genus_species_GENE_XXXX`. To concatenate 
 **NOTE ABOUT ORTHOLOGY**: Ensuring orthology is a difficult issue and often using a tool like Orthofinder might not be enough. Paralogy is a tricky business! Research has shown (e.g. [here](https://www.nature.com/articles/s41559-017-0126) [here](https://academic.oup.com/sysbio/article/71/1/105/6275704?login=false) or [here](https://academic.oup.com/mbe/article/36/6/1344/5418531)) that including paralogs can bias the phylogenetic relationship and molecular clock estimates, particularly when the phylogenetic signal is weak. Paralogs should always be removed before phylogenetic inference. But identifying them can be difficult and time-consuming. One could build single-gene trees and look for sequences producing extremely long branches or clustering outside of the remaining sequences. [Automatic pipelines](https://github.com/fethalen/phylopypruner) also exist.
 
 
-## Pre-alignment and quality filtering
+## Pre-alignment and quality filtering (optional)
 
 
 Often, transcriptomes and genomes have stretches of erroneous, non-homologous amino acids or nucleotides, produced by sequencing errors, assembly errors, or errors in genome annotation. But until recently, these type of errors had been mostly ignored because no automatic tool could deal with them.
 
-We will use [PREQUAL](https://academic.oup.com/bioinformatics/article/34/22/3929/5026659?login=true), a software that takes sets of (homologous) unaligned sequences and identifies sequence stretches (amino acids or codons) sharing no evidence of (residue) homology, which are then masked in the output. Note that homology can be invoked at the level of sequences as well as of residues (amino acids or nucleotides). 
+ [PREQUAL](https://academic.oup.com/bioinformatics/article/34/22/3929/5026659?login=true), a software that takes sets of (homologous) unaligned sequences and identifies sequence stretches (amino acids or codons) sharing no evidence of (residue) homology, which are then masked in the output. Note that homology can be invoked at the level of sequences as well as of residues (amino acids or nucleotides). 
+
+Unfortunately PREQUAL has no windows build, and we will have to skip this however, here you have the commands to run it on your own dataset.
 
 Running PREQUAL for each set orthogroup is easy:
 ```sh
 for f in *fa; do prequal $f ; done
 ```
-The filtered (masked) alignments are in .filtered, whereas .prequal contains relevant information such as the number of residues filtered.
+The filtered (masked) alignments are in `.filtered`, whereas `.prequal` contains relevant information such as the number of residues filtered.
 
 
 ## Multiple sequence alignment
@@ -81,7 +85,12 @@ The next step is to infer multiple sequence alignments from orthogroups. Multipl
 
 We will align gene files separately using a for loop:
 
+For windows:
 ```
+for %f in (*.filtered) do call mafft %f > %f.mafft
+```
+For linux:
+```sh
 for f in *filtered; do mafft $f > $f.mafft; done
 ```
 
@@ -93,8 +102,13 @@ Some gene regions (e.g., fast-evolving) are difficult to align and thus position
 
 To trim alignment positions we can use [Trimal](https://vicfero.github.io/trimal/), another really good software for trimming is [BMGE](https://gensoft.pasteur.fr/docs/BMGE/1.12/BMGE_doc.pdf) .
 
-
+For windows:
 ```
+for %f in (*.mafft) do java -jar ..\software\BMGE.jar -i %f -t AA -of %f.bmge
+```
+
+For Linux:
+```sh
 for f in *mafft; do java -jar ../software/BMGE.jar -i $f -t AA -of $f.bmge ; done
 
 ```
@@ -102,7 +116,7 @@ for f in *mafft; do java -jar ../software/BMGE.jar -i $f -t AA -of $f.bmge ; don
 While diving into phylogenomic pipelines, it is always advisable to check a few intermediate results to ensure we are doing what we should be doing. Multiple sequence alignments can be visualized in [SeaView](http://doua.prabi.fr/software/seaview) or [AliView](https://github.com/AliView/AliView). Also, one could have a quick look at alignments using command line tools (`less -S`).
 
 
-## Concatenate alignment
+## Concatenate alignment (optional)
 
 
 To infer our phylogenomic tree we need to concatenate the trimmed single-gene alignments we generated. There are many tools that you can use for this step (e.g [concat_fasta.pl](https://github.com/santiagosnchez/concat_fasta) or [catsequences](https://github.com/ChrisCreevey/catsequences)). Here, we will use [FASconCAT](https://github.com/PatrickKueck/FASconCAT-G), which will read in all `\*.fas` `\*.phy` or `\*.nex` files in the working directory and concatenate them (in random order).
@@ -163,6 +177,8 @@ After all gene trees are inferred, we should put them all into a single file:
 ```
 cat *bmge.fas.treefile > my_gene_trees.tre
 ```
+**Run from here** 
+
 Go to the `intermediate_results/7_ASTRAL` and copy wherever you want to run the analysis the `my_gene_trees.tre` file. This is your input file, you can look at it, you will see that there is a list of each single gene tree we have inferred for each ortholog.
 Question: Can you tell me which is the character that define the end of a tree?
 
