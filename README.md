@@ -190,7 +190,7 @@ cat *bmge.fas.treefile > my_gene_trees.tre
 Go to the `intermediate_results/7_ASTRAL` and copy  `my_gene_trees.tre` file.
 
 ```sh
-cp my_gene_trees.tre 
+cp my_gene_trees.tre ../../Orthogroup_Sequences/.
 
 cd ../../Orthogroup_Sequences/
 
