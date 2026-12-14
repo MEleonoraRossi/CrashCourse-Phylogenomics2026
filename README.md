@@ -19,7 +19,9 @@ You can either clone it or download it from the github page [here](https://githu
 ```
 # clone repository, data, and software
 git clone https://github.com/MEleonoraRossi/CrashCourse-Phylogenomics2026.git
+# untar intermediate results
 
+tar zxf intermediate_results.tar.gz
 # Download SeaView
 wget https://doua.prabi.fr/software/seaview_data/seaview5.tgz
 tar zxvf seaview5.tgz
@@ -85,13 +87,12 @@ The next step is to infer multiple sequence alignments from orthogroups. Multipl
 
 We will align gene files separately using a for loop:
 
-For windows:
-```
-for %f in (*.filtered) do call mafft %f > %f.mafft
-```
-For linux:
+
 ```sh
-for f in *filtered; do mafft $f > $f.mafft; done
+
+cd Orthogroup_Sequences/
+
+for f in *fa; do mafft $f > $f.mafft; done
 ```
 
 
@@ -102,15 +103,21 @@ Some gene regions (e.g., fast-evolving) are difficult to align and thus position
 
 To trim alignment positions we can use [Trimal](https://vicfero.github.io/trimal/), another really good software for trimming is [BMGE](https://gensoft.pasteur.fr/docs/BMGE/1.12/BMGE_doc.pdf) .
 
-For windows:
-```
-for %f in (*.mafft) do java -jar ..\software\BMGE.jar -i %f -t AA -of %f.bmge
+
 ```
 
 For Linux:
 ```sh
 for f in *mafft; do java -jar ../software/BMGE.jar -i $f -t AA -of $f.bmge ; done
 
+```
+
+```sh
+for a in *.mafft;
+
+	do trimal -in $a -out $a.trim  -fasta -gappyout;
+
+done
 ```
 
 While diving into phylogenomic pipelines, it is always advisable to check a few intermediate results to ensure we are doing what we should be doing. Multiple sequence alignments can be visualized in [SeaView](http://doua.prabi.fr/software/seaview) or [AliView](https://github.com/AliView/AliView). Also, one could have a quick look at alignments using command line tools (`less -S`).
@@ -144,6 +151,13 @@ Copy it into the folder you are running you analysis, it's time to infer your fi
 One of the most common approaches in phylogenomics is gene concatenation: the signal from multiple genes is "pooled" together with the aim of increasing resolution power. This method is best when among-gene discordance is low.
 
 We will use [IQTREE](http://www.iqtree.org/), an efficient and accurate software for maximum likelihood analysis. Another great alternative is [RAxML](https://github.com/stamatak/standard-RAxML). The most simple analysis is to treat the concatenated dataset as a single homogeneous entity. We need to provide the number of threads to use (`-nt 1`) input alignment (`-s`), tell IQTREE to select the best-fit evolutionary model with BIC (`-m TEST -merit BIC -msub nuclear`) and ask for branch support measures such as non-parametric bootstrapping and approximate likelihood ratio test (`-bb 1000 -alrt 1000 -bnni`):
+
+We are going to start now from the intermediate results folder.
+
+```sh
+
+cd ../intermediate_results/5_Concatenation
+```
 
 ```
 iqtree -s FcC_supermatrix.fas -m TEST -msub nuclear -bb 1000 -alrt 1000 -nt AUTO -bnni -pre unpartitioned
