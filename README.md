@@ -151,7 +151,7 @@ cd ../intermediate_results/5_Concatenation
 ```
 
 ```
-iqtree -s FcC_supermatrix.fas -m TEST -msub nuclear -bb 1000 -alrt 1000 -nt AUTO -bnni -pre unpartitioned
+iqtree3 -s FcC_supermatrix.fas -m TEST -msub nuclear -bb 1000 -alrt 1000 -nt AUTO -bnni -pre unpartitioned
 ```
 
 A more sophisticated approach would be to perform a partitioned maximum likelihood analysis, where different genes (or other data partitions) are allowed to have different evolutionary models. This should provide a better fit to the data but will increase the number of parameters too. To launch this analysis we need to provide a file containing the coordinates of the partitions (`-p`) and we can ask IQTREE to select the best-fit models for each partition, in this case, according to AICc (more suitable for shorter alignments).
@@ -189,7 +189,7 @@ cat *bmge.fas.treefile > my_gene_trees.tre
 
 Go to the `intermediate_results/7_ASTRAL` and copy  `my_gene_trees.tre` file.
 
-```
+```sh
 cp my_gene_trees.tre 
 
 cd ../../Orthogroup_Sequences/
