@@ -173,7 +173,7 @@ We will use [ASTRAL](https://github.com/smirarab/ASTRAL), a widely used tool tha
 
 Thus, before running ASTRAL, we will need to estimate individual gene trees. This can be easily done by calling IQTREE in a for loop. However, it will take too long to run now.
 
-**Example**
+**This is just an example**
 ```
 for f in *bmge.fas; do iqtree  -s $f -m TEST -msub nuclear -merit AICc -nt AUTO; done
 ```
@@ -187,7 +187,19 @@ cat *bmge.fas.treefile > my_gene_trees.tre
 **Run from here** 
 
 
-Go to the `intermediate_results/7_ASTRAL` and copy wherever you want to run the analysis the `my_gene_trees.tre` file. This is your input file, you can look at it, you will see that there is a list of each single gene tree we have inferred for each ortholog.
+Go to the `intermediate_results/7_ASTRAL` and copy  `my_gene_trees.tre` file.
+
+```
+cp my_gene_trees.tre 
+
+cd ../../Orthogroup_Sequences/
+
+#check if it's there
+
+ls
+
+```
+ This is your input file, you can look at it, you will see that there is a list of each single gene tree we have inferred for each ortholog.
 Question: Can you tell me which is the character that define the end of a tree?
 
 Now running ASTRAL is trivial, providing the input file with the gene trees and the desired output file name:
