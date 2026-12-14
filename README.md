@@ -20,8 +20,8 @@ You can either clone it or download it from the github page [here](https://githu
 # clone repository, data, and software
 git clone https://github.com/MEleonoraRossi/CrashCourse-Phylogenomics2026.git
 # untar intermediate results
-
 tar zxf intermediate_results.tar.gz
+
 # Download SeaView
 wget https://doua.prabi.fr/software/seaview_data/seaview5.tgz
 tar zxvf seaview5.tgz
@@ -35,7 +35,7 @@ Due to time constraints we will not be able to run everything, however feel free
 **Normally, we will start from a set of 20 proteins from up to 23 species of vertebrates. You can find them in the folder `Orthogroup_Sequences`.**
 
 
-## Inferring ortholog groups (optional)
+## OPTIONAL: Inferring ortholog groups 
 
 If you want to know how we obtained the 20 groups of homologous proteins, there is no mystery. We started from a set of proteins annotated in 23 species of vertebrates, which you can access in `intermediate_results/0_Vertebrate_proteomes`
 
@@ -64,7 +64,7 @@ You will see that sequences are named `Genus_species_GENE_XXXX`. To concatenate 
 **NOTE ABOUT ORTHOLOGY**: Ensuring orthology is a difficult issue and often using a tool like Orthofinder might not be enough. Paralogy is a tricky business! Research has shown (e.g. [here](https://www.nature.com/articles/s41559-017-0126) [here](https://academic.oup.com/sysbio/article/71/1/105/6275704?login=false) or [here](https://academic.oup.com/mbe/article/36/6/1344/5418531)) that including paralogs can bias the phylogenetic relationship and molecular clock estimates, particularly when the phylogenetic signal is weak. Paralogs should always be removed before phylogenetic inference. But identifying them can be difficult and time-consuming. One could build single-gene trees and look for sequences producing extremely long branches or clustering outside of the remaining sequences. [Automatic pipelines](https://github.com/fethalen/phylopypruner) also exist.
 
 
-## Pre-alignment and quality filtering (optional)
+## OPTIONAL: Pre-alignment and quality filtering
 
 
 Often, transcriptomes and genomes have stretches of erroneous, non-homologous amino acids or nucleotides, produced by sequencing errors, assembly errors, or errors in genome annotation. But until recently, these type of errors had been mostly ignored because no automatic tool could deal with them.
@@ -101,16 +101,7 @@ for f in *fa; do mafft $f > $f.mafft; done
 
 Some gene regions (e.g., fast-evolving) are difficult to align and thus positional homology can be uncertain. It is unclear (i.e., problem-specific) whether trimming suspicious regions [improves](https://academic.oup.com/sysbio/article/56/4/564/1682121) or [worsens](https://academic.oup.com/sysbio/article/64/5/778/1685763) tree inference. However, gently trimming very incomplete positions (e.g. with >90% gaps) will speed up computation in the next steps without a significant loss of phylogenetic information.
 
-To trim alignment positions we can use [Trimal](https://vicfero.github.io/trimal/), another really good software for trimming is [BMGE](https://gensoft.pasteur.fr/docs/BMGE/1.12/BMGE_doc.pdf) .
-
-
-```
-
-For Linux:
-```sh
-for f in *mafft; do java -jar ../software/BMGE.jar -i $f -t AA -of $f.bmge ; done
-
-```
+For this tutorial we are going to use Trimal.
 
 ```sh
 for a in *.mafft;
@@ -123,7 +114,7 @@ done
 While diving into phylogenomic pipelines, it is always advisable to check a few intermediate results to ensure we are doing what we should be doing. Multiple sequence alignments can be visualized in [SeaView](http://doua.prabi.fr/software/seaview) or [AliView](https://github.com/AliView/AliView). Also, one could have a quick look at alignments using command line tools (`less -S`).
 
 
-## Concatenate alignment (optional)
+## OPTIONAL: Concatenate alignment 
 
 
 To infer our phylogenomic tree we need to concatenate the trimmed single-gene alignments we generated. There are many tools that you can use for this step (e.g [concat_fasta.pl](https://github.com/santiagosnchez/concat_fasta) or [catsequences](https://github.com/ChrisCreevey/catsequences)). Here, we will use [FASconCAT](https://github.com/PatrickKueck/FASconCAT-G), which will read in all `\*.fas` `\*.phy` or `\*.nex` files in the working directory and concatenate them (in random order).
@@ -165,9 +156,9 @@ iqtree -s FcC_supermatrix.fas -m TEST -msub nuclear -bb 1000 -alrt 1000 -nt AUTO
 
 A more sophisticated approach would be to perform a partitioned maximum likelihood analysis, where different genes (or other data partitions) are allowed to have different evolutionary models. This should provide a better fit to the data but will increase the number of parameters too. To launch this analysis we need to provide a file containing the coordinates of the partitions (`-p`) and we can ask IQTREE to select the best-fit models for each partition, in this case, according to AICc (more suitable for shorter alignments).
 
-You do not need to run this command now, it's just to show you how to do a partitioned analyses.
+**You do not need to run this command now**, it's just to show you how to do a partitioned analyses.
 ```
-iqtree -s FcC_supermatrix.fas -p FcC_supermatrix_partition.txt -m TEST -msub nuclear -merit AICc -bb 1000 -alrt 1000 -nt AUTO -bnni -pre partitioned
+iqtree3 -s FcC_supermatrix.fas -p FcC_supermatrix_partition.txt -m TEST -msub nuclear -merit AICc -bb 1000 -alrt 1000 -nt AUTO -bnni -pre partitioned
 ```
 
 Congratulations!! If everything went well, you should get your maximum likelihood estimation of the vertebrate phylogeny (`.treefile`)! Looking into the file you will see a tree in parenthetical (newick) format. See below how to create a graphical representation of your tree.
@@ -180,8 +171,9 @@ An alternative to concatenation is to use a multispecies coalescent approach. Un
 
 We will use [ASTRAL](https://github.com/smirarab/ASTRAL), a widely used tool that scales up well to phylogenomic datasets. It takes a set of gene trees as input and will generate the coalescent "species tree". ASTRAL assumes that gene trees are estimated without error.
 
-Thus, before running ASTRAL, we will need to estimate individual gene trees. This can be easily done by calling IQTREE in a for loop. However, it will take too long to run now
+Thus, before running ASTRAL, we will need to estimate individual gene trees. This can be easily done by calling IQTREE in a for loop. However, it will take too long to run now.
 
+**Example**
 ```
 for f in *bmge.fas; do iqtree  -s $f -m TEST -msub nuclear -merit AICc -nt AUTO; done
 ```
@@ -191,7 +183,9 @@ After all gene trees are inferred, we should put them all into a single file:
 ```
 cat *bmge.fas.treefile > my_gene_trees.tre
 ```
+
 **Run from here** 
+
 
 Go to the `intermediate_results/7_ASTRAL` and copy wherever you want to run the analysis the `my_gene_trees.tre` file. This is your input file, you can look at it, you will see that there is a list of each single gene tree we have inferred for each ortholog.
 Question: Can you tell me which is the character that define the end of a tree?
